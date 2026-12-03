@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { CircleAlert, CircleCheck, CircleHelp, Info, Layers, Moon, RefreshCw, RotateCcw, Search, Sun } from 'lucide-react';
+import { CircleAlert, CircleCheck, CircleHelp, Info, Layers, Moon, QrCode, RefreshCw, RotateCcw, Search, Sun } from 'lucide-react';
 import { CommandPalette, VIEWS } from './components/CommandPalette';
 import { LiveApiDialog } from './components/LiveApiDialog';
+import { QrShareModal, SidebarQrCard } from './components/QrShareModal';
 import { QuickAddBar } from './components/QuickAddBar';
 import { TaskInspector } from './components/TaskInspector';
 import { useWorkStack } from './store/WorkStackContext';
@@ -42,6 +43,7 @@ export default function App() {
   const quickAddRef = useRef<HTMLInputElement>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [bridgeOpen, setBridgeOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -65,13 +67,14 @@ export default function App() {
       }
       if (e.key === 'Escape') {
         if (paletteOpen) setPaletteOpen(false);
+        else if (qrOpen) setQrOpen(false);
         else if (bridgeOpen) setBridgeOpen(false);
         else if (helpOpen) setHelpOpen(false);
         else if (isTyping(e.target)) e.target.blur();
         else if (state.selectedTaskId) selectTask(null);
         return;
       }
-      if (paletteOpen || bridgeOpen || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (paletteOpen || qrOpen || bridgeOpen || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
       const n = Number(e.key);
       if (Number.isInteger(n) && n >= 1 && n <= VIEWS.length) setActiveView(VIEWS[n - 1].id);
       else if (e.key.toLowerCase() === 'a') {
@@ -81,7 +84,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [paletteOpen, bridgeOpen, helpOpen, state.selectedTaskId, selectTask, setActiveView]);
+  }, [paletteOpen, qrOpen, bridgeOpen, helpOpen, state.selectedTaskId, selectTask, setActiveView]);
 
   const view = {
     focus: <FocusView onFocusQuickAdd={focusQuickAdd} />,
@@ -112,9 +115,9 @@ export default function App() {
                   type="button"
                   onClick={() => setActiveView(v.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`group flex items-center gap-2.5 w-full h-8 px-2.5 rounded-md text-[13px] transition-colors duration-150 ${
+                  className={`group flex items-center gap-2.5 w-full h-9 px-2.5 rounded-lg text-[13px] transition-[background-color,color,box-shadow] duration-150 ${
                     active
-                      ? 'bg-[var(--accent-soft)] text-[var(--fg-primary)] font-medium'
+                      ? 'bg-[var(--bg-surface)] text-[var(--fg-primary)] font-semibold shadow-[var(--shadow-card)]'
                       : 'text-[var(--fg-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)] active:bg-[var(--bg-active)]'
                   }`}
                 >
@@ -176,49 +179,62 @@ export default function App() {
           </section>
         </div>
 
-        <div className="p-2 space-y-0.5 border-t border-[var(--border-subtle)]">
-          <button type="button" onClick={() => setBridgeOpen(true)} className={`${RAIL_BTN} w-full`}>
-            <span className={`w-2 h-2 shrink-0 rounded-full ${bridgeDot}`} aria-hidden="true" />
-            <span className="flex-1 text-left">{bridge.status === 'connected' ? 'Live API' : 'Demo Mode'}</span>
-            <span className="text-[var(--fg-muted)]">
-              {bridge.status === 'connected' ? 'Connected' : bridge.status === 'error' ? 'Error' : 'Connect'}
-            </span>
-          </button>
-          <div className="flex items-center gap-0.5">
-            <button
-              type="button"
-              onClick={() => (confirmReset ? (ws.resetDemo(), setConfirmReset(false)) : setConfirmReset(true))}
-              onBlur={() => setConfirmReset(false)}
-              className={`${RAIL_BTN} flex-1 ${confirmReset ? 'text-[var(--danger)] hover:text-[var(--danger)]' : ''}`}
-            >
-              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
-              {confirmReset ? 'Click again to reset' : 'Reset Demo'}
+        <div className="p-2.5 space-y-2 border-t border-[var(--border-subtle)]">
+          <SidebarQrCard onExpand={() => setQrOpen(true)} />
+          <div className="space-y-0.5">
+            <button type="button" onClick={() => setBridgeOpen(true)} className={`${RAIL_BTN} w-full`}>
+              <span className={`w-2 h-2 shrink-0 rounded-full ${bridgeDot}`} aria-hidden="true" />
+              <span className="flex-1 text-left">{bridge.status === 'connected' ? 'Live API' : 'Demo Mode'}</span>
+              <span className="text-[var(--fg-muted)]">
+                {bridge.status === 'connected' ? 'Connected' : bridge.status === 'error' ? 'Error' : 'Connect'}
+              </span>
             </button>
-            <button
-              type="button"
-              onClick={ws.toggleTheme}
-              aria-label={state.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className={`${RAIL_BTN} w-8 justify-center px-0`}
-            >
-              {state.theme === 'dark' ? <Sun className="w-4 h-4" strokeWidth={1.75} /> : <Moon className="w-4 h-4" strokeWidth={1.75} />}
-            </button>
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => (confirmReset ? (ws.resetDemo(), setConfirmReset(false)) : setConfirmReset(true))}
+                onBlur={() => setConfirmReset(false)}
+                className={`${RAIL_BTN} flex-1 ${confirmReset ? 'text-[var(--danger)] hover:text-[var(--danger)]' : ''}`}
+              >
+                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
+                {confirmReset ? 'Click again to reset' : 'Reset Demo'}
+              </button>
+              <button
+                type="button"
+                onClick={ws.toggleTheme}
+                aria-label={state.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                className={`${RAIL_BTN} w-8 justify-center px-0`}
+              >
+                {state.theme === 'dark' ? <Sun className="w-4 h-4" strokeWidth={1.75} /> : <Moon className="w-4 h-4" strokeWidth={1.75} />}
+              </button>
+            </div>
           </div>
         </div>
       </aside>
 
       <div className="flex flex-col flex-1 min-w-0">
-        <header className="flex items-center gap-2 h-14 px-3 sm:px-4 shrink-0 border-b border-[var(--border-subtle)]">
+        <header className="flex items-center gap-2 h-14 px-3 sm:px-5 shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 backdrop-blur-sm">
           <span className="md:hidden">
             <BrandMark />
           </span>
-          <div className="flex flex-1 min-w-0 max-w-[720px]">
+          <div className="flex flex-1 min-w-0 max-w-[700px]">
             <QuickAddBar inputRef={quickAddRef} defaultStatus={state.activeView === 'inbox' ? 'inbox' : 'ready'} />
           </div>
           <button
             type="button"
+            onClick={() => setQrOpen(true)}
+            aria-label="Show QR code for live demo"
+            title="Show scannable QR code"
+            className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12px] font-medium text-[var(--fg-primary)] shadow-[var(--shadow-card)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
+          >
+            <QrCode className="w-4 h-4 text-[var(--accent)]" strokeWidth={1.85} />
+            <span className="hidden sm:inline">Share QR</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setPaletteOpen(true)}
             aria-label="Open command palette"
-            className="inline-flex items-center gap-2 h-9 px-2.5 rounded-md border border-[var(--border-subtle)] text-[13px] text-[var(--fg-secondary)] transition-colors duration-150 hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)] active:bg-[var(--bg-active)]"
+            className="inline-flex items-center gap-2 h-9 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] text-[var(--fg-secondary)] shadow-[var(--shadow-card)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] active:bg-[var(--bg-active)]"
           >
             <Search className="w-4 h-4" strokeWidth={1.75} />
             <kbd className="hidden sm:inline font-mono text-[11px] text-[var(--fg-muted)]">{MOD_K}</kbd>
@@ -285,6 +301,7 @@ export default function App() {
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onOpenBridge={() => setBridgeOpen(true)} />
       <LiveApiDialog open={bridgeOpen} onClose={() => setBridgeOpen(false)} />
+      <QrShareModal open={qrOpen} onClose={() => setQrOpen(false)} />
 
       <div
         role="status"

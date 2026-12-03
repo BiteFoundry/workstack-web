@@ -39,7 +39,7 @@ export function QuickAddBar({
 
   return (
     <form onSubmit={submit} className="group relative flex-1 min-w-0">
-      <div className="flex items-center gap-2 h-9 pl-2.5 pr-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-colors duration-150 hover:border-[var(--border-strong)] focus-within:border-[var(--accent)]">
+      <div className="flex items-center gap-2 h-9 pl-3 pr-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] transition-colors duration-150 hover:border-[var(--border-strong)] focus-within:border-[var(--accent)]">
         <Plus className="w-4 h-4 shrink-0 text-[var(--fg-muted)]" strokeWidth={1.75} aria-hidden="true" />
         <input
           ref={inputRef}
@@ -90,7 +90,7 @@ export function QuickAddBar({
           <button
             type="submit"
             disabled={!parsed.title}
-            className="inline-flex items-center gap-1 h-6 px-2 rounded text-[12px] font-medium bg-[var(--accent)] text-[var(--accent-fg)] transition-colors duration-150 hover:bg-[var(--accent-hover)] active:translate-y-px disabled:opacity-40 disabled:pointer-events-none"
+            className="inline-flex items-center gap-1 h-6 px-2.5 rounded-md text-[12px] font-medium bg-[var(--ink-btn)] text-[var(--ink-btn-fg)] transition-colors duration-150 hover:bg-[var(--ink-btn-hover)] active:translate-y-px disabled:opacity-40 disabled:pointer-events-none"
           >
             Add
             <CornerDownLeft className="w-3 h-3" strokeWidth={2} aria-hidden="true" />

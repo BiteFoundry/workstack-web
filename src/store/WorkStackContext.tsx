@@ -14,7 +14,7 @@ import type {
   WorkStackState,
 } from '../types';
 
-const STORAGE_KEY = 'bitefoundry.workstack.web.v1';
+const STORAGE_KEY = 'bitefoundry.workstack.web.v2';
 
 function loadInitialState(): WorkStackState {
   try {

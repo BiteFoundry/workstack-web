@@ -260,7 +260,7 @@ describe('createDemoState', () => {
     const taskIds = new Set(state.tasks.map((t) => t.id));
     const objectiveIds = new Set(state.objectives.map((o) => o.id));
     assert.equal(state.activeView, 'focus');
-    assert.equal(taskIds.has(state.selectedTaskId!), true);
+    if (state.selectedTaskId) assert.equal(taskIds.has(state.selectedTaskId), true);
     assert.equal(taskIds.size, state.tasks.length);
     for (const t of state.tasks) {
       if (t.objectiveId) assert.equal(objectiveIds.has(t.objectiveId), true);

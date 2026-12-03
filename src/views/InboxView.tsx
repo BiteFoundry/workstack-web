@@ -117,9 +117,9 @@ export function InboxView() {
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-4 lg:px-6 lg:pt-6">
         <div className="mr-auto min-w-0">
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-lg font-semibold tracking-[-0.01em] text-[var(--fg-primary)]">Unified Plugin Inbox</h1>
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--accent-soft)] px-1.5 text-[11px] font-semibold tabular-nums text-[var(--accent)]">
+          <div className="flex items-center gap-3">
+            <h1 className="font-display text-[34px] leading-none text-[var(--fg-primary)]">Unified Inbox</h1>
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--accent-soft)] px-2 font-mono text-[11px] font-semibold tabular-nums text-[var(--accent)]">
               {totalUnread}
               <span className="sr-only"> unread</span>
             </span>
@@ -138,7 +138,7 @@ export function InboxView() {
           type="button"
           onClick={() => runPull('all')}
           disabled={isPulling}
-          className="inline-flex h-9 min-w-[10.5rem] items-center justify-center gap-2 rounded-md bg-[var(--accent)] px-3.5 text-[13px] font-semibold text-[var(--accent-fg)] transition-colors duration-150 hover:bg-[var(--accent-hover)] active:translate-y-px disabled:cursor-progress disabled:opacity-80"
+          className="inline-flex h-9 min-w-[10.5rem] items-center justify-center gap-2 rounded-lg bg-[var(--ink-btn)] px-3.5 text-[13px] font-medium text-[var(--ink-btn-fg)] shadow-[var(--shadow-card)] transition-colors duration-150 hover:bg-[var(--ink-btn-hover)] active:translate-y-px disabled:cursor-progress disabled:opacity-80"
         >
           <RefreshCw
             className={`h-4 w-4 ${pullingAll ? 'animate-spin motion-reduce:animate-none' : ''}`}
@@ -232,7 +232,7 @@ export function InboxView() {
             })}
           </div>
 
-          <div className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+          <div className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)]">
             {items.length === 0 ? (
               <EmptyState
                 tab={tab}
@@ -499,7 +499,7 @@ function InboxReaderPane({
       <div className="fixed inset-0 z-30 bg-black/40 xl:hidden" onClick={onClose} aria-hidden="true" />
       <aside
         aria-label={`Reader: ${item.title}`}
-        className="ws-enter fixed inset-y-0 right-0 z-40 flex w-full max-w-[440px] flex-col bg-[var(--bg-surface)] shadow-[var(--shadow-overlay)] xl:static xl:z-auto xl:w-[400px] xl:max-w-none xl:shrink-0 xl:rounded-lg xl:border xl:border-[var(--border-subtle)] xl:shadow-none"
+        className="ws-enter fixed inset-y-0 right-0 z-40 flex w-full max-w-[440px] flex-col bg-[var(--bg-surface)] shadow-[var(--shadow-overlay)] xl:static xl:z-auto xl:w-[400px] xl:max-w-none xl:shrink-0 xl:rounded-xl xl:border xl:border-[var(--border-subtle)] xl:shadow-[var(--shadow-card)]"
       >
         <header className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--border-subtle)] px-4">
           <PluginBadge pluginId={item.pluginId} />
@@ -556,7 +556,7 @@ function InboxReaderPane({
                 onClose();
                 convertInboxItem(item.id);
               }}
-              className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[var(--accent)] px-2.5 text-xs font-medium text-[var(--accent-fg)] transition-colors duration-150 hover:bg-[var(--accent-hover)]"
+              className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[var(--ink-btn)] px-2.5 text-xs font-medium text-[var(--ink-btn-fg)] transition-colors duration-150 hover:bg-[var(--ink-btn-hover)]"
             >
               <ListPlus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               Convert to Task

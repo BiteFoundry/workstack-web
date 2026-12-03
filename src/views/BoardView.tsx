@@ -102,8 +102,8 @@ export function BoardView() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 p-4 lg:p-6">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="mr-auto flex items-baseline gap-2">
-          <h1 className="text-lg font-semibold tracking-[-0.01em] text-[var(--fg-primary)]">Board</h1>
+        <div className="mr-auto flex items-baseline gap-3">
+          <h1 className="font-display text-[34px] leading-none text-[var(--fg-primary)]">Board</h1>
           <span className="text-xs tabular-nums text-[var(--fg-muted)]">
             {filtersActive ? `${visible.length} of ${state.tasks.length} tasks` : `${state.tasks.length} tasks`}
           </span>
@@ -271,8 +271,10 @@ function BoardCard({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onClick={onSelect}
-      className={`group cursor-grab rounded-lg border bg-[var(--bg-surface)] p-3 transition-[border-color,opacity] duration-150 active:cursor-grabbing ${
-        selected ? 'border-[var(--accent-border)]' : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+      className={`group cursor-grab rounded-xl border bg-[var(--bg-surface)] p-3.5 shadow-[var(--shadow-card)] transition-[border-color,box-shadow,opacity] duration-150 active:cursor-grabbing ${
+        selected
+          ? 'border-[var(--accent)] ring-1 ring-[var(--accent-border)] shadow-[var(--shadow-card-hover)]'
+          : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-card-hover)]'
       } ${dragging ? 'opacity-40' : ''}`}
     >
       <div className="flex h-5 items-center gap-2">

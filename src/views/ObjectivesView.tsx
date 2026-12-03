@@ -9,7 +9,7 @@ const INPUT =
   'h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[13px] text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] transition-colors duration-150 hover:border-[var(--border-strong)] focus-visible:border-[var(--accent)] focus-visible:outline-none';
 const LABEL = 'block text-[12px] font-medium text-[var(--fg-secondary)]';
 const BTN_PRIMARY =
-  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-[13px] font-medium text-[var(--accent-fg)] transition-colors duration-150 hover:bg-[var(--accent-hover)] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[var(--accent)] disabled:active:translate-y-0';
+  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--ink-btn)] px-3 text-[13px] font-medium text-[var(--ink-btn-fg)] shadow-[var(--shadow-card)] transition-colors duration-150 hover:bg-[var(--ink-btn-hover)] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[var(--ink-btn)] disabled:active:translate-y-0';
 const BTN_GHOST =
   'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium text-[var(--fg-secondary)] transition-colors duration-150 hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)] active:bg-[var(--bg-active)]';
 const BTN_SECONDARY =
@@ -377,7 +377,7 @@ export function ObjectivesView() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 p-4 lg:p-6">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="text-lg font-semibold tracking-[-0.01em] text-[var(--fg-primary)]">Objectives</h1>
+          <h1 className="font-display text-[34px] leading-none text-[var(--fg-primary)]">Objectives</h1>
           <span className="rounded border border-[var(--border-subtle)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--fg-secondary)]">
             {quarter}
           </span>

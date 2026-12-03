@@ -552,9 +552,9 @@ export function createDemoState(now: Date = new Date()): WorkStackState {
   return {
     version: 1,
     workspaceName: 'BiteFoundry Core',
-    theme: 'dark',
+    theme: 'light',
     activeView: 'focus',
-    selectedTaskId: 'T-0001',
+    selectedTaskId: null,
     tasks,
     objectives,
     inbox,

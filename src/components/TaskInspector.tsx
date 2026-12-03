@@ -182,30 +182,60 @@ function InspectorBody({ task }: { task: Task }) {
           className="w-full -mx-1.5 px-1.5 py-1 resize-none field-sizing-content rounded-md bg-transparent text-[16px] font-semibold leading-snug text-[var(--fg-primary)] transition-colors duration-150 hover:bg-[var(--bg-hover)] focus-visible:outline-none focus:bg-[var(--bg-hover)]"
         />
 
-        <dl className="grid grid-cols-[84px_1fr] items-center gap-x-3 gap-y-2">
+        <dl className="grid grid-cols-[76px_1fr] items-center gap-x-3 gap-y-2.5">
           <dt className={LABEL}>Status</dt>
           <dd>
-            <select value={task.status} onChange={(e) => ws.setTaskStatus(task.id, e.target.value as TaskStatus)} className={CONTROL}>
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s[0].toUpperCase() + s.slice(1)}
-                </option>
-              ))}
-            </select>
+            <div
+              role="group"
+              aria-label="Task status"
+              className="grid grid-cols-4 gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5"
+            >
+              {STATUSES.map((s) => {
+                const active = task.status === s;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => ws.setTaskStatus(task.id, s)}
+                    className={`h-7 rounded-md text-[11.5px] font-medium transition-colors duration-150 ${
+                      active
+                        ? 'bg-[var(--bg-surface)] text-[var(--fg-primary)] shadow-[var(--shadow-card)]'
+                        : 'text-[var(--fg-muted)] hover:text-[var(--fg-primary)]'
+                    }`}
+                  >
+                    {s[0].toUpperCase() + s.slice(1)}
+                  </button>
+                );
+              })}
+            </div>
           </dd>
           <dt className={LABEL}>Priority</dt>
           <dd>
-            <select
-              value={task.priority}
-              onChange={(e) => updateTask(task.id, { priority: Number(e.target.value) as Priority })}
-              className={`${CONTROL} font-mono`}
+            <div
+              role="group"
+              aria-label="Task priority"
+              className="grid grid-cols-4 gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5"
             >
-              {[0, 1, 2, 3].map((p) => (
-                <option key={p} value={p}>
-                  P{p}
-                </option>
-              ))}
-            </select>
+              {([0, 1, 2, 3] as Priority[]).map((p) => {
+                const active = task.priority === p;
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => updateTask(task.id, { priority: p })}
+                    className={`h-7 rounded-md font-mono text-[11.5px] font-medium transition-colors duration-150 ${
+                      active
+                        ? 'bg-[var(--bg-surface)] text-[var(--fg-primary)] shadow-[var(--shadow-card)]'
+                        : 'text-[var(--fg-muted)] hover:text-[var(--fg-primary)]'
+                    }`}
+                  >
+                    P{p}
+                  </button>
+                );
+              })}
+            </div>
           </dd>
           <dt className={LABEL}>Due</dt>
           <dd>
@@ -400,11 +430,11 @@ function InspectorBody({ task }: { task: Task }) {
         </section>
       </div>
 
-      <footer className="flex items-center gap-2 px-4 py-3 shrink-0 border-t border-[var(--border-subtle)]">
+      <footer className="flex items-center gap-2 px-4 py-3 shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
         <button
           type="button"
           onClick={() => copyText(renderTaskContextMarkdown(task, state.objectives), `Agent context for ${task.id} copied`, pushToast)}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md text-[13px] font-medium bg-[var(--accent)] text-[var(--accent-fg)] transition-colors duration-150 hover:bg-[var(--accent-hover)] active:translate-y-px"
+          className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium bg-[var(--ink-btn)] text-[var(--ink-btn-fg)] shadow-[var(--shadow-card)] transition-colors duration-150 hover:bg-[var(--ink-btn-hover)] active:translate-y-px"
         >
           <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
           Copy Agent Context (MD)

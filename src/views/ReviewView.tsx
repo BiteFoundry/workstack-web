@@ -16,7 +16,7 @@ import { ProgressBar } from './ObjectivesView';
 type Mode = 'daily' | 'weekly';
 type Kind = WorklogEntry['kind'];
 
-const PANEL = 'rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]';
+const PANEL = 'rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)]';
 const PANEL_HEAD = 'flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3';
 const TITLE = 'text-[13px] font-semibold text-[var(--fg-primary)]';
 const META = 'text-[12px] tabular-nums text-[var(--fg-secondary)]';
@@ -25,7 +25,7 @@ const EMPTY = 'px-4 py-6 text-[13px] text-[var(--fg-secondary)]';
 const INPUT =
   'h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[13px] text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] transition-colors duration-150 hover:border-[var(--border-strong)] focus-visible:border-[var(--accent)] focus-visible:outline-none';
 const BTN_PRIMARY =
-  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-[13px] font-medium text-[var(--accent-fg)] transition-colors duration-150 hover:bg-[var(--accent-hover)] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[var(--accent)] disabled:active:translate-y-0';
+  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--ink-btn)] px-3 text-[13px] font-medium text-[var(--ink-btn-fg)] shadow-[var(--shadow-card)] transition-colors duration-150 hover:bg-[var(--ink-btn-hover)] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[var(--ink-btn)] disabled:active:translate-y-0';
 const BTN_SECONDARY =
   'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] px-3 text-[13px] font-medium text-[var(--fg-secondary)] transition-colors duration-150 hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)] active:bg-[var(--bg-active)] aria-expanded:bg-[var(--bg-hover)] aria-expanded:text-[var(--fg-primary)]';
 const ICON_BTN =
@@ -387,7 +387,7 @@ export function ReviewView() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 p-4 lg:p-6">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <h1 className="text-lg font-semibold tracking-[-0.01em] text-[var(--fg-primary)]">Review</h1>
+          <h1 className="font-display text-[34px] leading-none text-[var(--fg-primary)]">Review</h1>
           <Segmented label="Review period" value={mode} options={MODE_OPTIONS} onChange={setMode} />
           {mode === 'daily' ? (
             <div className="flex items-center gap-1">
