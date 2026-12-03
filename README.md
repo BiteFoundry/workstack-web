@@ -24,7 +24,7 @@ Runs on a demo workspace stored in your browser's `localStorage`: no account, no
 npm install
 npm run dev                  # API on :5000 + Vite on :5173 (proxies /api and /health)
 npm run build && npm start   # production build served by Express on :5000
-npm test                     # Vitest unit tests
+npm test                     # Node built-in unit tests via tsx
 ```
 
 `npm run build` bundles both the Vite frontend (`dist/`) and the Express server (`dist-server/index.mjs`), so `npm start` runs cleanly with plain `node` on Windows, macOS, Linux, and Replit Autoscale.
