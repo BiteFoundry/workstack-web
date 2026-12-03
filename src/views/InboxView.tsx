@@ -3,6 +3,7 @@ import {
   Archive,
   ArchiveRestore,
   ArrowUpRight,
+  BookOpen,
   Check,
   Copy,
   ExternalLink,
@@ -12,8 +13,10 @@ import {
   Play,
   RefreshCw,
   Terminal,
+  X,
 } from 'lucide-react';
 import { PluginBadge, PriorityBadge } from '../components/Badges';
+import { Markdown } from '../components/TaskInspector';
 import { useWorkStack } from '../store/WorkStackContext';
 import type { InboxItem, InboxItemStatus, PluginApp, PluginId } from '../types';
 
@@ -40,9 +43,10 @@ const GHOST_BTN =
   'inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-[var(--fg-secondary)] transition-colors duration-150 hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)] disabled:pointer-events-none disabled:opacity-50';
 
 export function InboxView() {
-  const { state, isPulling, pullPlugins } = useWorkStack();
+  const { state, isPulling, pullPlugins, selectTask } = useWorkStack();
   const [pluginFilter, setPluginFilter] = useState<PluginFilter>('all');
   const [tab, setTab] = useState<InboxItemStatus>('unread');
+  const [readingId, setReadingId] = useState<string | null>(null);
   const [handoffId, setHandoffId] = useState<string | null>(null);
   const [fanout, setFanout] = useState<Fanout | null>(null);
   const timers = useRef<number[]>([]);
@@ -53,10 +57,26 @@ export function InboxView() {
     for (const i of state.inbox) seenIds.current?.add(i.id);
   }, [state.inbox]);
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+  useEffect(() => {
+    if (!readingId) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setReadingId(null);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [readingId]);
 
   const plugins = state.plugins;
   const pluginById = new Map(plugins.map((p) => [p.id, p]));
   const taskIds = new Set(state.tasks.map((t) => t.id));
+
+  const readingItem = readingId ? (state.inbox.find((i) => i.id === readingId) ?? null) : null;
+  const readingPlugin = readingItem ? (pluginById.get(readingItem.pluginId) ?? null) : null;
+
+  function openReader(id: string) {
+    selectTask(null);
+    setReadingId((cur) => (cur === id ? null : id));
+  }
 
   const unreadByPlugin = new Map<PluginId, number>();
   for (const item of state.inbox) {
@@ -105,7 +125,7 @@ export function InboxView() {
             </span>
           </div>
           <p className="mt-0.5 text-xs text-[var(--fg-secondary)]">
-            One triage queue across {plugins.length} BiteFoundry apps. Convert to a task, hand off to the CLI, or dismiss.
+            One triage queue across {plugins.length} BiteFoundry apps. Click any item to read in-app, convert to a task, or hand off to the CLI.
           </p>
         </div>
 
@@ -232,8 +252,10 @@ export function InboxView() {
                       item={item}
                       plugin={plugin}
                       isNew={!seenIds.current?.has(item.id)}
+                      reading={readingId === item.id}
                       taskExists={item.convertedTaskId !== null && taskIds.has(item.convertedTaskId)}
                       handoffOpen={handoffId === item.id}
+                      onRead={() => openReader(item.id)}
                       onToggleHandoff={() => setHandoffId((cur) => (cur === item.id ? null : item.id))}
                     />
                   );
@@ -242,6 +264,16 @@ export function InboxView() {
             )}
           </div>
         </section>
+
+        {readingItem && readingPlugin && (
+          <InboxReaderPane
+            key={readingItem.id}
+            item={readingItem}
+            plugin={readingPlugin}
+            taskExists={readingItem.convertedTaskId !== null && taskIds.has(readingItem.convertedTaskId)}
+            onClose={() => setReadingId(null)}
+          />
+        )}
       </div>
     </div>
   );
@@ -331,15 +363,19 @@ function InboxRow({
   item,
   plugin,
   isNew,
+  reading,
   taskExists,
   handoffOpen,
+  onRead,
   onToggleHandoff,
 }: {
   item: InboxItem;
   plugin: PluginApp;
   isNew: boolean;
+  reading: boolean;
   taskExists: boolean;
   handoffOpen: boolean;
+  onRead: () => void;
   onToggleHandoff: () => void;
 }) {
   const { convertInboxItem, dismissInboxItem, restoreInboxItem, selectTask } = useWorkStack();
@@ -347,36 +383,54 @@ function InboxRow({
   const [enter] = useState(isNew);
 
   return (
-    <li className={`px-4 py-3 ${enter ? 'ws-enter' : ''}`}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <PluginBadge pluginId={item.pluginId} />
-        <span className="min-w-0 truncate font-mono text-[11px] text-[var(--fg-muted)]">{item.externalRef}</span>
-        <span className="ml-auto flex items-center gap-2">
-          <PriorityBadge priority={item.priorityHint} />
-          <span className="whitespace-nowrap text-[11px] tabular-nums text-[var(--fg-muted)]">{item.receivedAt}</span>
-          {item.url && (
-            <a
-              href={item.url}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={`Open ${item.externalRef} in ${plugin.name}`}
-              title={`Open in ${plugin.name}`}
-              className="-mr-1 inline-flex h-6 w-6 items-center justify-center rounded text-[var(--fg-muted)] transition-colors duration-150 hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)]"
-            >
-              <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            </a>
-          )}
-        </span>
+    <li
+      className={`border-l-2 px-4 py-3 transition-colors duration-150 ${enter ? 'ws-enter' : ''} ${
+        reading
+          ? 'border-l-[var(--accent)] bg-[var(--accent-soft)]'
+          : 'border-l-transparent hover:bg-[var(--bg-hover)]'
+      }`}
+    >
+      <div
+        role="button"
+        tabIndex={0}
+        aria-expanded={reading}
+        onClick={onRead}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onRead();
+          }
+        }}
+        className="cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+      >
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <PluginBadge pluginId={item.pluginId} />
+          <span className="min-w-0 truncate font-mono text-[11px] text-[var(--fg-muted)]">{item.externalRef}</span>
+          <span className="ml-auto flex items-center gap-2">
+            <PriorityBadge priority={item.priorityHint} />
+            <span className="whitespace-nowrap text-[11px] tabular-nums text-[var(--fg-muted)]">{item.receivedAt}</span>
+          </span>
+        </div>
+
+        <h3 className="mt-1.5 text-sm font-medium leading-snug text-[var(--fg-primary)] [text-wrap:pretty]">{item.title}</h3>
+        <p className="mt-0.5 line-clamp-2 max-w-[75ch] text-[13px] leading-relaxed text-[var(--fg-secondary)]">
+          <span className="font-medium text-[var(--fg-primary)]">{item.sender}</span>
+          <span className="text-[var(--fg-muted)]"> · </span>
+          {item.snippet}
+        </p>
       </div>
 
-      <h3 className="mt-1.5 text-sm font-medium leading-snug text-[var(--fg-primary)] [text-wrap:pretty]">{item.title}</h3>
-      <p className="mt-0.5 line-clamp-2 max-w-[75ch] text-[13px] leading-relaxed text-[var(--fg-secondary)]">
-        <span className="font-medium text-[var(--fg-primary)]">{item.sender}</span>
-        <span className="text-[var(--fg-muted)]"> · </span>
-        {item.snippet}
-      </p>
-
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onRead}
+          aria-pressed={reading}
+          className={`${GHOST_BTN} ${reading ? 'bg-[var(--bg-active)] text-[var(--fg-primary)]' : ''}`}
+        >
+          <BookOpen className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          {reading ? 'Reading' : 'Peek'}
+        </button>
+
         {item.status === 'converted' ? (
           item.convertedTaskId && taskExists ? (
             <button type="button" onClick={() => selectTask(item.convertedTaskId)} className={GHOST_BTN}>
@@ -419,11 +473,135 @@ function InboxRow({
             Restore
           </button>
         )}
-
       </div>
 
       {handoffOpen && <HandoffStrip item={item} plugin={plugin} />}
     </li>
+  );
+}
+
+function InboxReaderPane({
+  item,
+  plugin,
+  taskExists,
+  onClose,
+}: {
+  item: InboxItem;
+  plugin: PluginApp;
+  taskExists: boolean;
+  onClose: () => void;
+}) {
+  const { convertInboxItem, dismissInboxItem, restoreInboxItem, selectTask } = useWorkStack();
+  const [showHandoff, setShowHandoff] = useState(false);
+
+  return (
+    <>
+      <div className="fixed inset-0 z-30 bg-black/40 xl:hidden" onClick={onClose} aria-hidden="true" />
+      <aside
+        aria-label={`Reader: ${item.title}`}
+        className="ws-enter fixed inset-y-0 right-0 z-40 flex w-full max-w-[440px] flex-col bg-[var(--bg-surface)] shadow-[var(--shadow-overlay)] xl:static xl:z-auto xl:w-[400px] xl:max-w-none xl:shrink-0 xl:rounded-lg xl:border xl:border-[var(--border-subtle)] xl:shadow-none"
+      >
+        <header className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--border-subtle)] px-4">
+          <PluginBadge pluginId={item.pluginId} />
+          <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-[var(--fg-muted)]">{item.externalRef}</span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close reader"
+            className="grid h-7 w-7 place-items-center rounded-md text-[var(--fg-muted)] transition-colors duration-150 hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)]"
+          >
+            <X className="h-4 w-4" strokeWidth={1.75} />
+          </button>
+        </header>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 space-y-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-xs text-[var(--fg-muted)]">
+              <span className="font-medium text-[var(--fg-secondary)]">{item.sender}</span>
+              <span>·</span>
+              <span className="tabular-nums">{item.receivedAt}</span>
+              <span className="ml-auto">
+                <PriorityBadge priority={item.priorityHint} />
+              </span>
+            </div>
+            <h2 className="text-[15px] font-semibold leading-snug text-[var(--fg-primary)] [text-wrap:pretty]">{item.title}</h2>
+          </div>
+
+          <div className="border-t border-[var(--border-subtle)] pt-3">
+            <Markdown source={item.body ?? item.snippet} />
+          </div>
+
+          {showHandoff && <HandoffStrip item={item} plugin={plugin} />}
+        </div>
+
+        <footer className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] px-4 py-3">
+          {item.status === 'converted' ? (
+            item.convertedTaskId && taskExists ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  selectTask(item.convertedTaskId);
+                }}
+                className={GHOST_BTN}
+              >
+                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                Open <span className="font-mono">{item.convertedTaskId}</span>
+              </button>
+            ) : null
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                convertInboxItem(item.id);
+              }}
+              className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[var(--accent)] px-2.5 text-xs font-medium text-[var(--accent-fg)] transition-colors duration-150 hover:bg-[var(--accent-hover)]"
+            >
+              <ListPlus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              Convert to Task
+            </button>
+          )}
+
+          <button
+            type="button"
+            aria-expanded={showHandoff}
+            onClick={() => setShowHandoff((s) => !s)}
+            className={`${GHOST_BTN} ${showHandoff ? 'bg-[var(--bg-active)] text-[var(--fg-primary)]' : ''}`}
+          >
+            <Terminal className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            Open in {plugin.name}
+          </button>
+
+          {item.url && (
+            <a href={item.url} target="_blank" rel="noreferrer" className={GHOST_BTN}>
+              <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              Open URL
+            </a>
+          )}
+
+          {item.status === 'unread' && (
+            <button
+              type="button"
+              onClick={() => {
+                dismissInboxItem(item.id);
+                onClose();
+              }}
+              className={`${GHOST_BTN} ml-auto`}
+            >
+              <Archive className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              Dismiss
+            </button>
+          )}
+          {item.status === 'dismissed' && (
+            <button type="button" onClick={() => restoreInboxItem(item.id)} className={`${GHOST_BTN} ml-auto`}>
+              <ArchiveRestore className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              Restore
+            </button>
+          )}
+        </footer>
+      </aside>
+    </>
   );
 }
 

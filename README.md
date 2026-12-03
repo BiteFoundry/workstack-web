@@ -3,7 +3,7 @@
 > Web companion to [`BiteFoundry/workstack`](https://github.com/BiteFoundry/workstack) — a personal execution hub that multiplexes your work apps into one focused task list.
 
 - **5 Core Views** — Focus, Board, Inbox, Review, Objectives.
-- **Plugin Multiplexer Inbox** — one inbox fed by 9 BiteFoundry apps (Teams, Outlook, Linear, Atlassian, Obsidian, Notion, OneNote, SharePoint, Google Docs). Turn any item into a task in one click.
+- **Plugin Multiplexer Inbox** — one inbox fed by 9 BiteFoundry apps (Teams, Outlook, Linear, Atlassian, Obsidian, Notion, OneNote, SharePoint, Google Docs). Click any item to read it in-app first, then convert to a task, hand off to the CLI, or open the external URL when you choose.
 - **Quick-Add DSL** — `Ship demo !P1 @tomorrow ~45m #meetup ^O-001`.
 - **Command Palette** — `⌘K` / `Ctrl+K` to jump anywhere.
 - **Live bridge (optional)** — connect to a running `bitefoundry-workstack serve` and pull real tasks.
@@ -13,7 +13,7 @@ Runs on a demo workspace stored in your browser's `localStorage`: no account, no
 ## Deploy to Replit in 1 minute
 
 1. On [replit.com](https://replit.com), choose **Create App → Import from GitHub** and pick `BiteFoundry/workstack-web`.
-2. Nothing to configure: `.replit` already sets Node 22, port `5000` (exposed on 80) and an **Autoscale** deployment (`npm run build`, then the Express server).
+2. Nothing to configure: `.replit` already sets Node 22, port `5000` (exposed on 80) and an **Autoscale** deployment (`npm install --include=dev && npm run build`, then `node dist-server/index.mjs`).
 3. Click **Run** to preview, then **Deploy → Autoscale → Deploy**. Share the `*.replit.app` URL (a QR code works well for audiences).
 
 `GET /health` returns `{ "ok": true, ... }` once the deployment is live.
@@ -27,7 +27,7 @@ npm run build && npm start   # production build served by Express on :5000
 npm test                     # Vitest unit tests
 ```
 
-On Windows, `npm start` needs a POSIX shell (Git Bash). Alternatively run `npm run build` and then `npx tsx server/index.ts`: the server serves `dist/` whenever `dist/index.html` exists.
+`npm run build` bundles both the Vite frontend (`dist/`) and the Express server (`dist-server/index.mjs`), so `npm start` runs cleanly with plain `node` on Windows, macOS, Linux, and Replit Autoscale.
 
 ## Quick-Add DSL
 
@@ -56,6 +56,6 @@ Anything that isn't a valid token stays in the title.
 |---|---|
 | `GET /health` | Liveness: service, version, mode |
 | `GET /api/v1/info` | App name, views, plugin count |
-| `POST /api/bridge/probe` | `{ baseUrl, token? }` → fetches `/health` and `/api/v1/tasks` from a WorkStack API (http/https only, 5 s timeout) |
+| `POST /api/bridge/probe` | `{ baseUrl, token? }` → fetches `/health`, `/api/v1/tasks`, `/api/v1/inbox`, and `/api/v1/plugins` from a WorkStack API (loopback or `WORKSTACK_API_URL` origin, 5 s timeout) |
 
 The probe runs on the server. On a Replit deployment it can only reach a WorkStack API that is publicly reachable; to bridge a `bitefoundry-workstack serve` on `127.0.0.1`, run WorkStack Web locally.

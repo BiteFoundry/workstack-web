@@ -77,6 +77,7 @@ export interface InboxItem {
   externalRef: string;
   title: string;
   snippet: string;
+  body?: string;
   sender: string;
   receivedAt: string;
   priorityHint: Priority;

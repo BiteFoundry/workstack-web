@@ -47,7 +47,7 @@ function renderInline(text: string): React.ReactNode[] {
 
 const BLOCK_START = /^(```|#{1,6}\s|\s*(?:[-*]|\d+\.)\s)/;
 
-function Markdown({ source }: { source: string }) {
+export function Markdown({ source }: { source: string }) {
   const lines = source.split('\n');
   const blocks: React.ReactNode[] = [];
   let i = 0;

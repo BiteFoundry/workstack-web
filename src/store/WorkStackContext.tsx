@@ -269,7 +269,7 @@ export function WorkStackProvider({ children }: { children: React.ReactNode }) {
         sourceRef: item.externalRef,
         sourceUrl: item.url,
         blockedBy: [],
-        detail: `## Imported from bitefoundry-${item.pluginId}\n${item.snippet}\n\n- **Sender**: ${item.sender}\n- **CLI Handoff**: \`bitefoundry-${item.pluginId} ${item.handoffArgs}\``,
+        detail: `## Imported from bitefoundry-${item.pluginId}\n${item.body ?? item.snippet}\n\n- **Sender**: ${item.sender}\n- **CLI Handoff**: \`bitefoundry-${item.pluginId} ${item.handoffArgs}\``,
         subtasks: [],
         pinnedFocus: false,
         createdAt: nowIso,
@@ -511,14 +511,31 @@ export function WorkStackProvider({ children }: { children: React.ReactNode }) {
           tasks?: Array<{
             id: string;
             title: string;
+            detail?: string;
             status: string;
-            priority: number;
+            priority: number | string;
+            due?: string | null;
             due_date?: string | null;
+            estimate_minutes?: number | null;
             estimate_min?: number | null;
             tags?: string[];
             source_plugin?: string | null;
             source_ref?: string | null;
             source_url?: string | null;
+            created_at?: string;
+            updated_at?: string;
+            completed_at?: string | null;
+          }>;
+          inbox?: Array<{
+            id: string;
+            plugin_id: string;
+            source_ref: string;
+            source_url?: string | null;
+            title: string;
+            summary?: string;
+            status?: string;
+            linked_task_id?: string | null;
+            fetched_at?: string;
           }>;
           plugins?: Array<{
             manifest?: { id?: string; tui?: { command?: string[] } };
@@ -540,30 +557,89 @@ export function WorkStackProvider({ children }: { children: React.ReactNode }) {
           return false;
         }
 
+        const parsePriority = (raw: number | string): Priority => {
+          if (typeof raw === 'number' && [0, 1, 2, 3].includes(raw)) return raw as Priority;
+          const s = String(raw).trim().toUpperCase().replace(/^P/, '');
+          const n = Number(s);
+          return ([0, 1, 2, 3].includes(n) ? n : 2) as Priority;
+        };
+        const parseStatus = (raw: string): TaskStatus => {
+          const s = raw.trim().toLowerCase();
+          if (s === 'inbox' || s === 'ready' || s === 'started' || s === 'done') return s;
+          if (s === 'open') return 'ready';
+          if (s === 'dropped') return 'done';
+          return 'ready';
+        };
+        const knownPlugins = new Set<PluginId>([
+          'teams',
+          'outlook',
+          'obsidian',
+          'linear',
+          'atlassian',
+          'notion',
+          'onenote',
+          'sharepoint',
+          'gdocs',
+        ]);
+
         setState((prev) => {
           const importedTasks: Task[] | null = Array.isArray(data.tasks) && data.tasks.length > 0
-            ? data.tasks.map((t) => ({
-                id: t.id,
-                title: t.title,
-                status: (['inbox', 'ready', 'started', 'done'].includes(t.status)
-                  ? t.status
-                  : 'ready') as TaskStatus,
-                priority: ([0, 1, 2, 3].includes(t.priority) ? t.priority : 2) as Priority,
-                dueDate: t.due_date ?? null,
-                estimateMin: t.estimate_min ?? null,
-                tags: Array.isArray(t.tags) ? t.tags : [],
-                objectiveId: null,
-                sourcePlugin: (t.source_plugin as PluginId | null) ?? null,
-                sourceRef: t.source_ref ?? 'live-api',
-                sourceUrl: t.source_url ?? null,
-                blockedBy: [],
-                detail: '',
-                subtasks: [],
-                pinnedFocus: t.priority === 0,
-                createdAt: localTimestamp(),
-                updatedAt: localTimestamp(),
-                completedAt: t.status === 'done' ? localTimestamp() : null,
-              }))
+            ? data.tasks.map((t) => {
+                const status = parseStatus(t.status);
+                const priority = parsePriority(t.priority);
+                return {
+                  id: t.id,
+                  title: t.title,
+                  status,
+                  priority,
+                  dueDate: t.due ?? t.due_date ?? null,
+                  estimateMin: t.estimate_minutes ?? t.estimate_min ?? null,
+                  tags: Array.isArray(t.tags) ? t.tags : [],
+                  objectiveId: null,
+                  sourcePlugin:
+                    t.source_plugin && knownPlugins.has(t.source_plugin as PluginId)
+                      ? (t.source_plugin as PluginId)
+                      : null,
+                  sourceRef: t.source_ref ?? null,
+                  sourceUrl: t.source_url ?? null,
+                  blockedBy: [],
+                  detail: t.detail ?? '',
+                  subtasks: [],
+                  pinnedFocus: priority === 0,
+                  createdAt: t.created_at ?? localTimestamp(),
+                  updatedAt: t.updated_at ?? localTimestamp(),
+                  completedAt: t.completed_at ?? (status === 'done' ? localTimestamp() : null),
+                };
+              })
+            : null;
+          const importedInbox = Array.isArray(data.inbox) && data.inbox.length > 0
+            ? data.inbox
+                .filter((i) => knownPlugins.has(i.plugin_id as PluginId))
+                .map((i) => {
+                  const st = (i.status ?? 'inbox').toLowerCase();
+                  const status =
+                    st === 'dismissed'
+                      ? ('dismissed' as const)
+                      : st === 'converted' || st === 'linked'
+                        ? ('converted' as const)
+                        : ('unread' as const);
+                  const summary = i.summary?.trim() || 'Fetched from live WorkStack daemon.';
+                  return {
+                    id: i.id,
+                    pluginId: i.plugin_id as PluginId,
+                    externalRef: i.source_ref,
+                    title: i.title,
+                    snippet: summary,
+                    body: summary,
+                    sender: `bitefoundry-${i.plugin_id}`,
+                    receivedAt: i.fetched_at ? i.fetched_at.slice(0, 16).replace('T', ' ') : 'Live',
+                    priorityHint: 2 as Priority,
+                    url: i.source_url ?? null,
+                    handoffArgs: i.source_ref,
+                    status,
+                    convertedTaskId: i.linked_task_id ?? null,
+                  };
+                })
             : null;
           const livePlugins = Array.isArray(data.plugins) && data.plugins.length > 0
             ? prev.plugins.map((p) => {
@@ -580,6 +656,7 @@ export function WorkStackProvider({ children }: { children: React.ReactNode }) {
           return {
             ...prev,
             tasks: importedTasks ?? prev.tasks,
+            inbox: importedInbox && importedInbox.length > 0 ? importedInbox : prev.inbox,
             plugins: livePlugins,
             liveBridge: {
               enabled: true,

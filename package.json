@@ -6,8 +6,8 @@
   "description": "BiteFoundry WorkStack Web — Work App Multiplexer & Personal Execution Hub (Replit-ready)",
   "scripts": {
     "dev": "concurrently -k \"tsx watch server/index.ts\" \"vite --host 0.0.0.0 --port 5173\"",
-    "build": "vite build",
-    "start": "tsx server/index.ts",
+    "build": "vite build && esbuild server/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/index.mjs",
+    "start": "node dist-server/index.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
